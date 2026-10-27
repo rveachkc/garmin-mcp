@@ -1,0 +1,44 @@
+[project]
+name = "garmin-mcp"
+dynamic = ["version"]
+description = "MCP server for the Garmin Connect Personal API"
+readme = "README.md"
+authors = [
+    { name = "Ryan Veach", email = "rveach@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "fastmcp>=4.1.4",
+    "garmin-connect-personal-api-python>=1.0.0",
+]
+
+[project.scripts]
+garmin-mcp = "garmin_mcp:main"
+
+[build-system]
+requires = ["hatchling", "hatch-vcs"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+source = "vcs"
+
+[tool.hatch.build.hooks.vcs]
+version-file = "src/garmin_mcp/_version.py"
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "pytest-asyncio>=1.4.1",
+    "ruff>=0.17.3",
+]
