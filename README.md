@@ -79,6 +79,14 @@ uv run ruff format && uv run ruff check
 uv run pytest
 ```
 
+To run these automatically on every commit, install the git hooks with
+[prek](https://github.com/j178/prek) (or `pre-commit`, which reads the same
+`.pre-commit-config.yaml`):
+
+```shell
+prek install
+```
+
 The version is derived from git tags by `hatch-vcs`. To release, tag the commit:
 
 ```shell
