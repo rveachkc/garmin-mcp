@@ -44,10 +44,20 @@ select = ["E", "F", "I", "UP", "B"]
 testpaths = ["tests"]
 asyncio_mode = "auto"
 
+[tool.coverage.run]
+source = ["garmin_mcp"]
+branch = true
+omit = ["*/_version.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+
 [dependency-groups]
 dev = [
     "opentelemetry-sdk>=1.45.1",
     "pytest>=9.1.1",
     "pytest-asyncio>=1.4.1",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.3",
 ]
