@@ -1,5 +1,25 @@
-# Local hooks run through uv so they use the versions pinned in uv.lock.
 repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: check-yaml
+      - id: check-toml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-illegal-windows-names
+      - id: forbid-submodules
+      - id: check-added-large-files
+      - id: detect-private-key
+      - id: debug-statements
+      - id: no-commit-to-branch
+        args: [--branch, main]
+  # Local hooks run through uv so they use the versions pinned in uv.lock.
   - repo: local
     hooks:
       - id: ruff-check
