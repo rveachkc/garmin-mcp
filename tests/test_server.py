@@ -212,3 +212,35 @@ async def test_asgi_app_serves_authenticated_users(garmin):
         async with running.http_client() as http_client:
             response = await http_client.post("/mcp", json={})
         assert response.status_code == 401
+
+
+# Telemetry
+
+
+@pytest.fixture(scope="module")
+def spans():
+    from opentelemetry import trace
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+    exporter = InMemorySpanExporter()
+    provider = TracerProvider()
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    trace.set_tracer_provider(provider)
+    return exporter
+
+
+async def test_spans_identify_user_without_leaking_key(garmin, http, spans):
+    spans.clear()
+    async with http.client(headers=_bearer("good-alice")) as client:
+        await client.call_tool("get_user_profile_settings", {})
+    finished = spans.get_finished_spans()
+    tool_spans = [s for s in finished if s.attributes.get("enduser.id")]
+    assert tool_spans
+    assert {s.attributes["enduser.id"] for s in tool_spans} == {
+        server._fingerprint("good-alice")[:16]
+    }
+    for span in finished:
+        assert "good-alice" not in span.name
+        assert not any("good-alice" in str(value) for value in span.attributes.values())

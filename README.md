@@ -69,7 +69,8 @@ from memory.
 
 Keys travel with every request, so always put the server behind a TLS-terminating
 reverse proxy. See [docs/deployment.md](docs/deployment.md) for nginx and Traefik
-examples and notes on running multiple replicas.
+examples, running under uvicorn, OpenTelemetry tracing, and notes on running
+multiple replicas.
 
 ## Development
 
