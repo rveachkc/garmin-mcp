@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ruff:
+    name: Ruff
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0 # hatch-vcs derives the version from git history
+      - uses: astral-sh/setup-uv@v10.3.0
+      - run: uv sync --locked
+      - name: Lint
+        run: uv run ruff check --output-format=github
+      - name: Format
+        if: ${{ !cancelled() }}
+        run: uv run ruff format --check --diff
+
+  pytest:
+    name: Pytest
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write # dorny/test-reporter publishes a check run
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v10.3.0
+      - run: uv sync --locked
+      - name: Test
+        run: >-
+          uv run pytest
+          --cov --cov-report=term
+          --cov-report=xml:reports/coverage.xml
+          --cov-report=html:reports/htmlcov
+          --junit-xml=reports/junit.xml
+      - name: Coverage summary
+        if: ${{ !cancelled() }}
+        run: |
+          echo "## Coverage" >> "$GITHUB_STEP_SUMMARY"
+          uv run coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: test-reports
+          path: reports/
+          if-no-files-found: error
+      - name: Test report
+        # Fork PRs get a read-only token and cannot create check runs.
+        if: >-
+          !cancelled() && (github.event_name != 'pull_request'
+          || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: dorny/test-reporter@v3.0.0
+        with:
+          name: Pytest results
+          path: reports/junit.xml
+          reporter: python-xunit
+
+  prek:
+    name: Prek
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: j178/prek-action@v3.0.1
+        with:
+          prek-version: "0.4.9"
+          # ruff and pytest have their own jobs; no-commit-to-branch would fail on
+          # pushes to main, which only happen through merged PRs.
+          extra-args: >-
+            --all-files
+            --skip ruff-check --skip ruff-format --skip pytest
+            --skip no-commit-to-branch
