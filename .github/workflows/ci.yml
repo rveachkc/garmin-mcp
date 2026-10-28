@@ -32,9 +32,6 @@ jobs:
   pytest:
     name: Pytest
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      checks: write # dorny/test-reporter publishes a check run
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -61,10 +58,8 @@ jobs:
           path: reports/
           if-no-files-found: error
       - name: Test report
-        # Fork PRs get a read-only token and cannot create check runs.
-        if: >-
-          !cancelled() && (github.event_name != 'pull_request'
-          || github.event.pull_request.head.repo.full_name == github.repository)
+        # Writes the results to the job summary (v3 default), so no checks permission.
+        if: ${{ !cancelled() }}
         uses: dorny/test-reporter@v3.0.0
         with:
           name: Pytest results
