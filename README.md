@@ -45,6 +45,32 @@ Claude Desktop / other clients (`mcpServers` config):
 }
 ```
 
+## Multi-user HTTP
+
+One instance can serve several people, each with their own Garmin data:
+
+```shell
+uv run garmin-mcp --transport http --host 127.0.0.1 --port 8000
+```
+
+Each user sends their own Garmin Personal API key as the bearer token. A key is
+accepted if Garmin exchanges it for a bearer token; requests without a valid key
+get HTTP 401. The server stores no user list: to revoke access, delete the key in
+Garmin Connect.
+
+```shell
+claude mcp add --transport http garmin https://garmin.example.com/mcp \
+  --header "Authorization: Bearer <garmin-personal-api-key>"
+```
+
+Each user's bearer token is cached in its own file under `GARMIN_MCP_TOKEN_DIR`
+(default `~/.cache/garmin-mcp/tokens`). Clients that sit idle for an hour are dropped
+from memory.
+
+Keys travel with every request, so always put the server behind a TLS-terminating
+reverse proxy. See [docs/deployment.md](docs/deployment.md) for nginx and Traefik
+examples and notes on running multiple replicas.
+
 ## Development
 
 ```shell
