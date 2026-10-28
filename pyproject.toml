@@ -15,6 +15,14 @@ dependencies = [
 [project.scripts]
 garmin-mcp = "garmin_mcp:main"
 
+[project.optional-dependencies]
+otel = [
+    "opentelemetry-distro>=0.66b1",
+    "opentelemetry-exporter-otlp>=1.45.1",
+    "opentelemetry-instrumentation-requests>=0.66b1",
+    "opentelemetry-instrumentation-starlette>=0.66b1",
+]
+
 [build-system]
 requires = ["hatchling", "hatch-vcs"]
 build-backend = "hatchling.build"
@@ -38,6 +46,7 @@ asyncio_mode = "auto"
 
 [dependency-groups]
 dev = [
+    "opentelemetry-sdk>=1.45.1",
     "pytest>=9.1.1",
     "pytest-asyncio>=1.4.1",
     "ruff>=0.17.3",

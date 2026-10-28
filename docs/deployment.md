@@ -72,26 +72,25 @@ http:
 Traefik streams responses without buffering by default. If you have a short
 `respondingTimeouts.readTimeout` set on the entrypoint, raise it.
 
-## Running under uvicorn or Granian
+## Running under uvicorn
 
-`garmin-mcp --transport http` already runs uvicorn in-process with one worker. To use
-your own ASGI server instead (for its process management, TLS or tuning flags), point
-it at `garmin_mcp.asgi:app`:
+`garmin-mcp --transport http` already runs uvicorn in-process with one worker. To run
+uvicorn yourself instead (for its process management, TLS or tuning flags), point it
+at `garmin_mcp.asgi:app`:
 
 ```shell
 uvicorn garmin_mcp.asgi:app --host 127.0.0.1 --port 8000
-granian --interface asgi --host 127.0.0.1 --port 8000 garmin_mcp.asgi:app
 ```
 
-Neither server is a dependency of this project; install the one you use (for
-example `uv pip install granian`).
+uvicorn is the supported ASGI server, because it is the one
+[OpenTelemetry](#opentelemetry) is tested with. Other ASGI servers such as Granian
+(`--interface asgi`) can serve the app, but zero-code instrumentation is not
+supported under them.
 
 - **Use ASGI, not WSGI.** The app is ASGI (Starlette), so WSGI servers such as uWSGI
-  and gunicorn's default sync workers can't run it. Granian defaults to its own RSGI
-  interface, so pass `--interface asgi`.
+  and gunicorn's default sync workers can't run it.
 - **Keep lifespan enabled.** FastMCP's session manager starts in the app's lifespan.
-  Both servers run it by default; don't disable it (for example uvicorn's
-  `--lifespan off`).
+  uvicorn runs it by default; don't pass `--lifespan off`.
 - **Use one worker.** Each worker process has its own MCP session table and per-user
   client cache, and the OS spreads connections across workers with no stickiness, so
   a client's next request can land on a worker that never saw its `Mcp-Session-Id`.
@@ -104,6 +103,58 @@ example `uv pip install granian`).
 Set the server's options (`GARMIN_MCP_TOKEN_DIR`, `FASTMCP_STATELESS_HTTP`, ...) as
 environment variables. The `--transport/--host/--port` flags belong to `garmin-mcp`
 and don't apply here.
+
+## OpenTelemetry
+
+The server emits traces through OpenTelemetry's zero-code instrumentation. Install
+the optional `otel` dependencies and launch through `opentelemetry-instrument`:
+
+```shell
+uv sync --extra otel
+
+export OTEL_SERVICE_NAME=garmin-mcp
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://collector.example.com:4317
+
+uv run opentelemetry-instrument garmin-mcp --transport http --host 127.0.0.1 --port 8000
+# or
+uv run opentelemetry-instrument uvicorn garmin_mcp.asgi:app --host 127.0.0.1 --port 8000
+```
+
+The exporter speaks OTLP over gRPC (port 4317) by default. For OTLP over HTTP, set
+`OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` and use port 4318. Every other option is
+a standard `OTEL_*` environment variable (`OTEL_RESOURCE_ATTRIBUTES`,
+`OTEL_TRACES_SAMPLER`, ...). Set `OTEL_METRICS_EXPORTER=none` or
+`OTEL_LOGS_EXPORTER=none` to send traces only.
+
+A request produces:
+
+| Span | Source | Notes |
+|---|---|---|
+| `POST /mcp` | Starlette instrumentation | HTTP server span with status code, plus HTTP server duration metrics |
+| `tools/call <tool>`, `tools/list`, ... | FastMCP | One per MCP request; tool name, `mcp.session.id`, `enduser.id`, errors |
+| `POST`, `GET` | `requests` instrumentation | Each call to Garmin, including token exchanges and 401 retries |
+
+If the MCP client sends trace context, FastMCP joins the client's trace.
+
+To also export Python log records, set
+`OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED=true`.
+
+### Keys stay out of telemetry
+
+- `enduser.id` is the first 16 hex digits of the SHA-256 hash of the user's Garmin
+  key. It tells users apart without revealing the key. A test checks that no span
+  contains the key.
+- Garmin request spans record URLs, which carry dates and activity IDs but no
+  credentials.
+- Don't set `OTEL_INSTRUMENTATION_HTTP_CAPTURE_HEADERS_SERVER_REQUEST` or
+  `..._CLIENT_REQUEST` to anything that matches `Authorization`; those would put
+  Garmin keys and bearer tokens into spans.
+
+### Stdio mode
+
+`opentelemetry-instrument garmin-mcp` works for stdio too, but only with an OTLP
+exporter. Never use `OTEL_TRACES_EXPORTER=console` there: stdout carries the MCP
+protocol, and printed spans corrupt it.
 
 ## Multiple replicas
 
