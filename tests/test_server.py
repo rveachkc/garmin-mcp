@@ -1,27 +1,33 @@
 import json
 from datetime import date
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
+from fastmcp.utilities.asgi_transport import run_asgi_lifespan
+from fastmcp.utilities.tests import ASGIServer, asgi_server
 from garmin_personal_api import GarminPersonalApiClient, GarminPersonalApiError, HttpError
 
 from garmin_mcp import server
 
 
 @pytest.fixture
-def api(monkeypatch):
-    mock = Mock(spec=GarminPersonalApiClient)
-    monkeypatch.setattr(server, "_client", lambda: mock)
-    return mock
+def session(monkeypatch):
+    fake = SimpleNamespace(client=Mock(spec=GarminPersonalApiClient), refresh=Mock())
+    monkeypatch.setattr(server, "_session", lambda: fake)
+    return fake
 
 
 @pytest.fixture
-def refresh(monkeypatch):
-    mock = Mock()
-    monkeypatch.setattr(server, "_refresh_token", mock)
-    return mock
+def api(session):
+    return session.client
+
+
+@pytest.fixture
+def refresh(session):
+    return session.refresh
 
 
 async def call(name, **arguments):
@@ -80,7 +86,7 @@ async def test_401_refreshes_and_retries_once(api, refresh):
     api.get_activity.side_effect = [_http_error(401), {"activityId": 5}]
     result = await call("get_activity", activity_id=5)
     assert result.data == {"activityId": 5}
-    refresh.assert_called_once_with(api)
+    refresh.assert_called_once_with()
     assert api.get_activity.call_count == 2
 
 
@@ -92,7 +98,6 @@ async def test_non_401_http_error_not_retried(api, refresh):
 
 
 async def test_missing_key_becomes_tool_error(monkeypatch, tmp_path):
-    monkeypatch.setattr(server, "_client_instance", None)
     monkeypatch.setenv(server.KEY_FILE_ENV_VAR, str(tmp_path / "missing"))
     with pytest.raises(ToolError, match="does not exist"):
         await call("get_heart_rate_zones")
@@ -102,3 +107,108 @@ async def test_library_error_becomes_tool_error(api):
     api.get_fitness_age.side_effect = GarminPersonalApiError("boom")
     with pytest.raises(ToolError, match="boom"):
         await call("get_fitness_age", calendar_date="2026-10-01")
+
+
+# Multi-user HTTP
+
+
+@pytest.fixture
+def garmin(monkeypatch, tmp_path):
+    """Fake Garmin: keys starting with "good-" are valid, and each gets its own client."""
+    monkeypatch.setattr(server, "_sessions", {})
+    monkeypatch.setenv(server.TOKEN_DIR_ENV_VAR, str(tmp_path / "tokens"))
+    clients = {}
+    authenticators = []
+
+    def make_auth(**kwargs):
+        auth = Mock()
+        auth.cache_file = kwargs.get("bearer_token_cache_file")
+
+        def obtain_token(api_key, force_refresh=False):
+            if not api_key.startswith("good-"):
+                raise _http_error(401)
+            return SimpleNamespace(access_token=f"bearer-for-{api_key}")
+
+        auth.obtain_token.side_effect = obtain_token
+        authenticators.append(auth)
+        return auth
+
+    def make_client(bearer_token):
+        client = Mock(spec=GarminPersonalApiClient)
+        client.get_user_profile_settings.return_value = {"bearer": bearer_token}
+        clients[bearer_token] = client
+        return client
+
+    monkeypatch.setattr(server, "PersonalApiAuthenticator", make_auth)
+    monkeypatch.setattr(server, "GarminPersonalApiClient", make_client)
+    return SimpleNamespace(clients=clients, authenticators=authenticators)
+
+
+@pytest.fixture
+async def http():
+    async with asgi_server(server.mcp) as running:
+        yield running
+
+
+def _bearer(key):
+    return {"Authorization": f"Bearer {key}"}
+
+
+async def test_http_users_get_their_own_data(garmin, http):
+    for key in ("good-alice", "good-bob"):
+        async with http.client(headers=_bearer(key)) as client:
+            result = await client.call_tool("get_user_profile_settings", {})
+        assert result.data == {"bearer": f"bearer-for-{key}"}
+    assert set(garmin.clients) == {"bearer-for-good-alice", "bearer-for-good-bob"}
+    cache_files = {auth.cache_file for auth in garmin.authenticators}
+    assert len(cache_files) == 2
+    assert all(path.parent == server._token_dir() for path in cache_files)
+
+
+async def test_http_reuses_session_for_same_key(garmin, http):
+    for _ in range(2):
+        async with http.client(headers=_bearer("good-alice")) as client:
+            await client.call_tool("get_user_profile_settings", {})
+    assert len(garmin.authenticators) == 1
+
+
+async def test_http_rejects_invalid_key(garmin, http):
+    with pytest.raises(Exception, match="error response"):
+        async with http.client(headers=_bearer("bad-key")) as client:
+            await client.list_tools()
+    assert garmin.clients == {}
+
+
+async def test_http_requires_bearer(garmin, http):
+    with pytest.raises(Exception, match="error response"):
+        async with http.client() as client:
+            await client.list_tools()
+    assert garmin.authenticators == []
+
+
+async def test_verifier_accepts_good_and_rejects_bad_keys(garmin):
+    verifier = server.GarminKeyVerifier()
+    assert (await verifier.verify_token("good-alice")).token == "good-alice"
+    assert await verifier.verify_token("bad-key") is None
+
+
+async def test_idle_sessions_are_evicted(garmin, monkeypatch):
+    server._session_for("good-alice", remote=True)
+    stale = server._sessions[server._fingerprint("good-alice")]
+    stale.last_used -= server.SESSION_IDLE_SECONDS + 1
+    server._session_for("good-bob", remote=True)
+    assert server._fingerprint("good-alice") not in server._sessions
+    stale.auth.close.assert_called_once_with()
+
+
+async def test_asgi_app_serves_authenticated_users(garmin):
+    from garmin_mcp.asgi import app
+
+    async with run_asgi_lifespan(app):
+        running = ASGIServer(url="http://127.0.0.1/mcp", app=app, transport_type="http")
+        async with running.client(headers=_bearer("good-alice")) as client:
+            result = await client.call_tool("get_user_profile_settings", {})
+        assert result.data == {"bearer": "bearer-for-good-alice"}
+        async with running.http_client() as http_client:
+            response = await http_client.post("/mcp", json={})
+        assert response.status_code == 401

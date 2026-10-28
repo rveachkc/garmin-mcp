@@ -2,14 +2,22 @@
 
 from __future__ import annotations
 
+import hashlib
+import logging
 import os
 import threading
+import time
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from datetime import date
+from pathlib import Path
 from typing import Any
 
+import anyio.to_thread
 from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
+from fastmcp.server.auth import AccessToken, TokenVerifier
+from fastmcp.server.dependencies import get_access_token
 from garmin_personal_api import (
     GarminPersonalApiClient,
     GarminPersonalApiError,
@@ -21,48 +29,133 @@ from garmin_personal_api import (
 from ._version import __version__
 
 KEY_FILE_ENV_VAR = "GARMIN_MCP_KEY_FILE"
+TOKEN_DIR_ENV_VAR = "GARMIN_MCP_TOKEN_DIR"
+DEFAULT_TOKEN_DIR = "~/.cache/garmin-mcp/tokens"
+SESSION_IDLE_SECONDS = 60 * 60
 READ_ONLY = {"readOnlyHint": True, "openWorldHint": True}
 
-mcp = FastMCP("Garmin Connect", version=__version__)
+_LOGGER = logging.getLogger(__name__)
+
+
+@dataclass
+class _Session:
+    """A Garmin client and authenticator bound to one user's API key."""
+
+    api_key: str
+    auth: PersonalApiAuthenticator
+    client: GarminPersonalApiClient
+    last_used: float = field(default_factory=time.monotonic)
+    lock: threading.Lock = field(default_factory=threading.Lock)
+
+    def refresh(self) -> None:
+        """Force a new bearer token, e.g. after a revoked token returned 401."""
+        with self.lock:
+            token = self.auth.obtain_token(self.api_key, force_refresh=True)
+            self.client.update_bearer_token(token.access_token)
+
+    def close(self) -> None:
+        self.client.close()
+        self.auth.close()
+
 
 _lock = threading.Lock()
-_api_key: str | None = None
-_auth: PersonalApiAuthenticator | None = None
-_client_instance: GarminPersonalApiClient | None = None
+_sessions: dict[str, _Session] = {}
 
 
-def _client() -> GarminPersonalApiClient:
-    """Return the shared client, resolving the key and bearer token on first use."""
-    global _api_key, _auth, _client_instance
+def _fingerprint(api_key: str) -> str:
+    return hashlib.sha256(api_key.encode()).hexdigest()
+
+
+def _token_dir() -> Path:
+    path = Path(os.environ.get(TOKEN_DIR_ENV_VAR, DEFAULT_TOKEN_DIR)).expanduser()
+    path.mkdir(mode=0o700, parents=True, exist_ok=True)
+    return path
+
+
+def _session_for(api_key: str, *, remote: bool) -> _Session:
+    """Return the cached session for a key, creating it and evicting idle ones as needed.
+
+    Remote (HTTP) users each get their own bearer-token cache file so they cannot
+    overwrite one another's tokens; the local stdio user keeps the library default.
+    """
+    fingerprint = _fingerprint(api_key)
+    now = time.monotonic()
     with _lock:
-        if _client_instance is None:
-            _api_key = resolve_api_key(key_file=os.environ.get(KEY_FILE_ENV_VAR))
-            _auth = PersonalApiAuthenticator()
-            token = _auth.obtain_token(_api_key)
-            _client_instance = GarminPersonalApiClient(token.access_token)
-        return _client_instance
+        for key, idle in list(_sessions.items()):
+            if key != fingerprint and now - idle.last_used > SESSION_IDLE_SECONDS:
+                del _sessions[key]
+                idle.close()
+        session = _sessions.get(fingerprint)
+        if session is not None:
+            session.last_used = now
+            return session
 
+    # Exchange the key outside the lock so one slow login does not block other users.
+    if remote:
+        auth = PersonalApiAuthenticator(
+            bearer_token_cache_file=_token_dir() / f"{fingerprint}.json"
+        )
+    else:
+        auth = PersonalApiAuthenticator()
+    try:
+        token = auth.obtain_token(api_key)
+    except BaseException:
+        auth.close()
+        raise
+    created = _Session(api_key, auth, GarminPersonalApiClient(token.access_token))
 
-def _refresh_token(client: GarminPersonalApiClient) -> None:
-    """Force a new bearer token, e.g. after a revoked token returned 401."""
     with _lock:
-        if _auth is None or _api_key is None:
-            raise GarminPersonalApiError("Garmin client is not initialized")
-        token = _auth.obtain_token(_api_key, force_refresh=True)
-        client.update_bearer_token(token.access_token)
+        session = _sessions.setdefault(fingerprint, created)
+        session.last_used = time.monotonic()
+    if session is not created:
+        created.close()
+    return session
+
+
+def _session() -> _Session:
+    """Return the caller's session: the HTTP bearer key if present, else the local key."""
+    access_token = get_access_token()
+    if access_token is not None:
+        return _session_for(access_token.token, remote=True)
+    api_key = resolve_api_key(key_file=os.environ.get(KEY_FILE_ENV_VAR))
+    return _session_for(api_key, remote=False)
+
+
+class GarminKeyVerifier(TokenVerifier):
+    """Accept a Garmin Personal API key as the HTTP bearer token.
+
+    A key is valid if Garmin exchanges it for a bearer token. The resulting session
+    is cached, so later requests with the same key do not contact Garmin.
+    """
+
+    async def verify_token(self, token: str) -> AccessToken | None:
+        try:
+            await anyio.to_thread.run_sync(lambda: _session_for(token, remote=True))
+        except HttpError as exc:
+            if 400 <= exc.status_code < 500:
+                _LOGGER.info("Rejected Garmin API key (HTTP %s)", exc.status_code)
+                return None
+            raise
+        except GarminPersonalApiError as exc:
+            _LOGGER.info("Rejected Garmin API key: %s", exc)
+            return None
+        return AccessToken(token=token, client_id=_fingerprint(token)[:16], scopes=[])
+
+
+mcp = FastMCP("Garmin Connect", version=__version__, auth=GarminKeyVerifier())
 
 
 def _call(method: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
     """Invoke a client method, retrying once on 401 and mapping errors to ToolError."""
     try:
-        client = _client()
-        bound = getattr(client, method.__name__)
+        session = _session()
+        bound = getattr(session.client, method.__name__)
         try:
             return bound(*args, **kwargs)
         except HttpError as exc:
             if exc.status_code != 401:
                 raise
-            _refresh_token(client)
+            session.refresh()
             return bound(*args, **kwargs)
     except GarminPersonalApiError as exc:
         raise ToolError(str(exc)) from exc
