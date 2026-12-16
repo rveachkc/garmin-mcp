@@ -10,6 +10,7 @@ requires-python = ">=3.14"
 dependencies = [
     "fastmcp>=4.1.4",
     "garmin-connect-personal-api-python>=1.0.0",
+    "garmin-fit-sdk>=21.223.0",
 ]
 
 [project.scripts]
