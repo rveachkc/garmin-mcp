@@ -45,6 +45,46 @@ Claude Desktop / other clients (`mcpServers` config):
 }
 ```
 
+## Skills
+
+The server ships [agent skills](https://gofastmcp.com/servers/providers/skills) as
+MCP resources, read from `src/garmin_mcp/skills/`. Its instructions point clients at
+them.
+
+| Skill | Resource | What it does |
+|---|---|---|
+| garmin-wrapped | `skill://garmin-wrapped/SKILL.md` | Builds a Spotify Wrapped / Strava Year in Sport style deck of your year |
+
+It is powered by the `get_year_in_review` tool, which fetches a whole year in
+API-sized chunks and returns one compact summary: activity totals, sports, months,
+weekdays, records, steps, sleep, resting heart rate and fitness age. Weight and
+body composition are left out.
+
+To use it, ask your client for something like "make my 2026 Garmin Wrapped".
+
+## Devices
+
+Garmin's activity data names only the manufacturer. The device model (for the
+"Garmin [device model]" attribution that Garmin's
+[API brand guidelines](https://developer.garmin.com/brand-guidelines/api-brand-guidelines/)
+ask for) comes from each activity's original FIT file, decoded with Garmin's
+[FIT SDK](https://github.com/garmin/fit-python-sdk):
+
+- `get_activity_device`: the device that recorded one activity, e.g. `Garmin Edge 530`.
+- `get_activity_devices`: activities per device over a date range.
+- `get_year_in_review` with `include_devices: true`: the same, inside the year summary.
+
+Each lookup downloads one file, and results are cached per session.
+
+## Rate limits
+
+Garmin allows about 100 requests a minute per user. The server spaces each user's
+requests at least 0.6 s apart (`REQUEST_INTERVAL`), which keeps long jobs under that
+limit, and if Garmin still answers HTTP 429 it waits the time Garmin gives (up to
+90 s) and retries, up to 3 times. A full year summary with devices is a few hundred
+requests, so it takes a few minutes; the Wrapped skill fetches it in stages and tells
+the user to expect that.
+
 ## Multi-user HTTP
 
 One instance can serve several people, each with their own Garmin data:

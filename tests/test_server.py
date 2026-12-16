@@ -42,7 +42,7 @@ def _http_error(status_code):
 async def test_lists_all_tools():
     async with Client(server.mcp) as client:
         tools = {tool.name: tool for tool in await client.list_tools()}
-    assert len(tools) == 23
+    assert len(tools) == 26
     assert all(tool.annotations.read_only_hint for tool in tools.values())
     date_schema = tools["get_daily_steps"].input_schema["properties"]["start_date"]
     assert date_schema["format"] == "date"
@@ -95,6 +95,43 @@ async def test_non_401_http_error_not_retried(api, refresh):
     with pytest.raises(ToolError, match="HTTP 404"):
         await call("get_activity", activity_id=5)
     refresh.assert_not_called()
+
+
+def _rate_limited(retry_in=57):
+    return HttpError(
+        status_code=429,
+        method="GET",
+        url="https://x",
+        response_text=json.dumps({"count": 101, "limit": 100, "retryInSeconds": retry_in}),
+    )
+
+
+@pytest.fixture
+def sleeps(monkeypatch):
+    waited = []
+    monkeypatch.setattr(server, "_sleep", waited.append)
+    return waited
+
+
+async def test_rate_limit_waits_and_retries(api, sleeps):
+    api.get_activity.side_effect = [_rate_limited(57), {"activityId": 5}]
+    result = await call("get_activity", activity_id=5)
+    assert result.data == {"activityId": 5}
+    assert sleeps == [57.0]
+
+
+async def test_rate_limit_wait_is_capped_and_defaulted(api, sleeps):
+    unparseable = HttpError(status_code=429, method="GET", url="https://x", response_text="busy")
+    api.get_activity.side_effect = [_rate_limited(10_000), unparseable, {"activityId": 5}]
+    await call("get_activity", activity_id=5)
+    assert sleeps == [server.RATE_LIMIT_MAX_WAIT, server.RATE_LIMIT_DEFAULT_WAIT]
+
+
+async def test_rate_limit_gives_up(api, sleeps):
+    api.get_activity.side_effect = _rate_limited()
+    with pytest.raises(ToolError, match="HTTP 429"):
+        await call("get_activity", activity_id=5)
+    assert len(sleeps) == server.RATE_LIMIT_RETRIES
 
 
 async def test_missing_key_becomes_tool_error(monkeypatch, tmp_path):
@@ -244,3 +281,32 @@ async def test_spans_identify_user_without_leaking_key(garmin, http, spans):
     for span in finished:
         assert "good-alice" not in span.name
         assert not any("good-alice" in str(value) for value in span.attributes.values())
+
+
+def test_pacer_spaces_requests(monkeypatch):
+    clock = [100.0]
+    waited = []
+    monkeypatch.setattr(server, "_monotonic", lambda: clock[0])
+    monkeypatch.setattr(server, "_sleep", waited.append)
+    pacer = server._Pacer(interval=0.5)
+    pacer.wait()  # first request: no wait
+    pacer.wait()  # immediately after: waits a full interval
+    clock[0] += 5.0
+    pacer.wait()  # long after: no wait
+    assert waited == [0.5]
+
+
+def test_call_on_paces_every_attempt(monkeypatch):
+    session = SimpleNamespace(
+        client=Mock(spec=GarminPersonalApiClient), refresh=Mock(), pacer=Mock()
+    )
+    session.client.get_activity.side_effect = [_http_error(401), {"activityId": 5}]
+    assert server._call_on(session, GarminPersonalApiClient.get_activity, 5) == {"activityId": 5}
+    assert session.pacer.wait.call_count == 2
+
+
+def test_sessions_get_their_own_pacer(garmin):
+    alice = server._session_for("good-alice", remote=True)
+    bob = server._session_for("good-bob", remote=True)
+    assert alice.pacer is not bob.pacer
+    assert alice.pacer.interval == server.REQUEST_INTERVAL
