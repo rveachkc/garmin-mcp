@@ -1,12 +1,16 @@
 ---
 name: garmin-recap
-description: Build a Garmin Recap deck, a celebratory slide deck of the user's year from their Garmin data. Use when the user asks for their Garmin Recap, year in review, annual recap or highlights reel from Garmin.
+description: Build a Garmin Recap deck, a celebratory slide deck of the user's year from their Garmin data. Use when the user asks for a recap, wrapped, year in review, year of sport, year in sport, annual or yearly summary, highlights reel or similar look back at a year of their Garmin data.
 ---
 
 # Garmin Recap
 
 Turn a year of Garmin data into a short, celebratory slide deck: one big idea per
 slide, bold color, big numbers, a little humor, and a shareable summary at the end.
+
+Users may ask for this by many names (a recap, "wrapped", a year in review, a year
+of sport, a summary). Whatever they call it, title the deck "Garmin Recap <year>"
+and don't name or compare it to other platforms' year-end recaps.
 
 ## 1. Get the data: in stages, and set expectations
 

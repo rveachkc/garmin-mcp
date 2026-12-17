@@ -75,7 +75,8 @@ Read-only access to the user's Garmin Connect data.
 Skills: this server ships skills as resources. Before doing a task a skill covers,
 read its SKILL.md and follow it.
 - skill://garmin-recap/SKILL.md: build a Garmin Recap, a slide deck of the user's
-  year (year in review, annual recap).
+  year. Use it when the user asks for a recap, wrapped, year in review, year of
+  sport, yearly summary or similar.
 """
 
 _LOGGER = logging.getLogger(__name__)
