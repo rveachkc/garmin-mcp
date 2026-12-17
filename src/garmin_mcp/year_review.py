@@ -1,4 +1,4 @@
-"""Aggregate a year of Garmin data into the compact summary behind a "Wrapped" deck.
+"""Aggregate a year of Garmin data into the compact summary behind a Garmin Recap deck.
 
 The functions here are pure: they take the raw payloads the Garmin client returns
 and compute totals, records and patterns, so they can be tested without the API.
