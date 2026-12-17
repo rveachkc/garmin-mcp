@@ -60,7 +60,10 @@ API-sized chunks and returns one compact summary: activity totals, sports, month
 weekdays, records, steps, sleep, resting heart rate and fitness age. Weight and
 body composition are left out.
 
-To use it, ask your client for something like "make my Garmin Recap 2026".
+To use it, ask your client for something like "make my Garmin Recap 2026". It also
+responds to other names for the same thing, such as "my 2026 wrapped", "year in
+review", "year of sport" or "summarize my year", and titles the deck Garmin Recap
+either way.
 
 ## Devices
 
