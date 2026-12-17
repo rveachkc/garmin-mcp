@@ -53,14 +53,14 @@ them.
 
 | Skill | Resource | What it does |
 |---|---|---|
-| garmin-wrapped | `skill://garmin-wrapped/SKILL.md` | Builds a Spotify Wrapped / Strava Year in Sport style deck of your year |
+| garmin-recap | `skill://garmin-recap/SKILL.md` | Builds a Garmin Recap, a slide deck of your year |
 
 It is powered by the `get_year_in_review` tool, which fetches a whole year in
 API-sized chunks and returns one compact summary: activity totals, sports, months,
 weekdays, records, steps, sleep, resting heart rate and fitness age. Weight and
 body composition are left out.
 
-To use it, ask your client for something like "make my 2026 Garmin Wrapped".
+To use it, ask your client for something like "make my Garmin Recap 2026".
 
 ## Devices
 
@@ -82,7 +82,7 @@ Garmin allows about 100 requests a minute per user. The server spaces each user'
 requests at least 0.6 s apart (`REQUEST_INTERVAL`), which keeps long jobs under that
 limit, and if Garmin still answers HTTP 429 it waits the time Garmin gives (up to
 90 s) and retries, up to 3 times. A full year summary with devices is a few hundred
-requests, so it takes a few minutes; the Wrapped skill fetches it in stages and tells
+requests, so it takes a few minutes; the Garmin Recap skill fetches it in stages and tells
 the user to expect that.
 
 ## Multi-user HTTP

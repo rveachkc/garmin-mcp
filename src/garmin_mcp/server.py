@@ -74,8 +74,8 @@ Read-only access to the user's Garmin Connect data.
 
 Skills: this server ships skills as resources. Before doing a task a skill covers,
 read its SKILL.md and follow it.
-- skill://garmin-wrapped/SKILL.md: build a "Wrapped" / "year in sport" recap deck
-  of the user's year (like Spotify Wrapped or Strava Year in Sport).
+- skill://garmin-recap/SKILL.md: build a Garmin Recap, a slide deck of the user's
+  year (year in review, annual recap).
 """
 
 _LOGGER = logging.getLogger(__name__)
@@ -568,7 +568,7 @@ def get_year_in_review(
     include_devices: bool = False,
     sections: list[YearSection] | None = None,
 ) -> dict[str, Any]:
-    """Return a compact summary of a whole year, for a "Wrapped" or year-in-sport recap.
+    """Return a compact summary of a whole year, for a Garmin Recap deck.
 
     Covers activities (totals, sports, months, weekdays, records), steps, sleep,
     resting heart rate, intensity minutes and fitness age. Distances come in km and mi,

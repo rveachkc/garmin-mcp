@@ -1,9 +1,9 @@
 ---
-name: garmin-wrapped
-description: Build a "Wrapped"-style year-in-sport recap deck from the user's Garmin data, like Spotify Wrapped or Strava Year in Sport. Use when the user asks for their year in review, Wrapped, year in sport, annual recap or highlights reel from Garmin.
+name: garmin-recap
+description: Build a Garmin Recap deck, a celebratory slide deck of the user's year from their Garmin data. Use when the user asks for their Garmin Recap, year in review, annual recap or highlights reel from Garmin.
 ---
 
-# Garmin Wrapped
+# Garmin Recap
 
 Turn a year of Garmin data into a short, celebratory slide deck: one big idea per
 slide, bold color, big numbers, a little humor, and a shareable summary at the end.
@@ -66,12 +66,12 @@ are missing or too small to celebrate (a "top 5" with two sports becomes "top 2"
 
 | Slide | Source fields | Idea |
 |---|---|---|
-| Cover | `year`, `activities.count`, `first`/`last` | "<Name>'s 2026 Wrapped" (first name only if the profile or user gives it) |
+| Cover | `year`, `activities.count`, `first`/`last` | "<Name>'s Garmin Recap 2026" (first name only if the profile or user gives it) |
 | You showed up | `active_days`, `active_weeks`, `weeks_in_range` | One huge number: days on the move |
 | By the numbers | `activities.totals` | 4 big stats: distance, hours, elevation, calories |
 | Put another way | `totals.distance`, `totals.elevation_gain` | Real-world comparisons (see rules) |
 | Sport of the year | `sports[0]`, or `cycling` when rides dominate | Giant sport name + 3 stats + share of distance |
-| Top sports | `sports` (sorted by hours) | Ranked list, like "top artists" |
+| Top sports | `sports` (sorted by hours) | Ranked list |
 | Biggest day | `records.longest_distance` (or `most_elevation`) | Name, date, 6 stats |
 | Month by month | `months` | Bar chart; call out the peak month |
 | When you move | `weekdays`, `start_hours` | Weekday bars; a persona ("Weekend warrior", "Early bird", "Lunch-break athlete") |
@@ -81,7 +81,7 @@ are missing or too small to celebrate (a "top 5" with two sports becomes "top 2"
 | Sleep | `sleep` | Total hours, average night, stage bar, typical bed/wake |
 | Heart | `wellness.resting_hr_monthly_average`, `intensity_minutes` | Trend line; weekly intensity vs. the 150-minute guideline |
 | Looking ahead | `fitness_age` | Fitness age, achievable age, the activity levers as "now → target" |
-| That's a wrap | the best of the above | A shareable summary card of 6–8 lines |
+| Your year in one card | the best of the above | A shareable summary card of 6–8 lines |
 
 Adapt to the athlete: a runner gets pace and longest run, a swimmer gets laps, a
 hiker gets elevation. Personas should be earned by the data, not generic.
@@ -90,7 +90,7 @@ hiker gets elevation. Personas should be earned by the data, not generic.
 
 - **Color-blocked, high energy.** A near-black (`#14121A`), a warm off-white
   (`#F6F2EA`) and 2–3 loud accents (e.g. lime `#D4F55A`, orange `#FF6A3D`, violet
-  `#5B3BE8`). Change the background color most slides, as Wrapped does. Dark text on
+  `#5B3BE8`). Change the background color most slides. Dark text on
   lime and orange; light text on violet and near-black. Keep body text at 4.5:1
   contrast or better.
 - **Attribution:** a small outlined pill (`Garmin`, or `Garmin + Zwift`) beside each
@@ -103,7 +103,7 @@ hiker gets elevation. Personas should be earned by the data, not generic.
   (resting heart rate) drawn from the summary's values, with the value printed on
   each bar so color is never the only cue.
 - **Motion:** stagger elements rising or popping in on arrival, all done within about
-  a second; bars grow from the baseline. Decorative circles add the Wrapped feel.
+  a second; bars grow from the baseline. Decorative circles add energy.
 - Add a one-line source note where a slide makes a comparison.
 
 ## 4. Garmin attribution (required on every slide)

@@ -179,13 +179,13 @@ async def test_year_in_review_rejects_end_before_start(api):
             await client.call_tool("get_year_in_review", {"year": 2026, "end_date": "2025-12-31"})
 
 
-async def test_wrapped_skill_is_served():
+async def test_recap_skill_is_served():
     async with Client(server.mcp) as client:
         uris = {str(r.uri) for r in await client.list_resources()}
-        assert "skill://garmin-wrapped/SKILL.md" in uris
-        content = await client.read_resource("skill://garmin-wrapped/SKILL.md")
+        assert "skill://garmin-recap/SKILL.md" in uris
+        content = await client.read_resource("skill://garmin-recap/SKILL.md")
     assert "get_year_in_review" in content[0].text
-    assert "skill://garmin-wrapped/SKILL.md" in server.mcp.instructions
+    assert "skill://garmin-recap/SKILL.md" in server.mcp.instructions
 
 
 def _empty_year(api):
