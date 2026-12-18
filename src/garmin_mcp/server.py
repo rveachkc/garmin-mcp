@@ -494,7 +494,7 @@ def get_activity_devices(
 
     Each device row has its activity count, hours, distance (km and mi), first and
     last use, and activity types. This downloads every activity's original file, so
-    it takes a few seconds per 100 activities; results are cached per session.
+    it takes about 2 minutes per 100 activities; results are cached per session.
     """
     if end_date < start_date:
         raise ToolError("end_date is before start_date")
@@ -587,7 +587,7 @@ def get_year_in_review(
     built from this data, and data from other sources must not be presented as
     Garmin's. The devices section (or include_devices) gives the activities recorded
     per device (e.g. "Garmin Edge 530") and record_devices, the device behind each
-    record. It downloads every activity's original file: about a minute per 100
+    record. It downloads every activity's original file: about 2 minutes per 100
     activities.
     """
     start = date(year, 1, 1)

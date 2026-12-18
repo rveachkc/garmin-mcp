@@ -30,7 +30,7 @@ each, with the same `year` (and `end_date`, if any) every time:
 | 1 | `["profile", "activities", "fitness_age"]` | Every activity of the year | Seconds |
 | 2 | `["steps", "sleep"]` | Daily steps and sleep | Under a minute |
 | 3 | `["wellness"]` | Daily heart rate, stress, intensity minutes | Under a minute |
-| 4 | `["devices"]` | The device behind each activity, one file each | About a minute per 100 activities |
+| 4 | `["devices"]` | The device behind each activity, one file each | About 2 minutes per 100 activities |
 
 Between stages:
 
@@ -41,6 +41,10 @@ Between stages:
   never a reason to skip a stage. Do not run stages in parallel.
 - Before stage 4, say how many activities it will read and roughly how long that
   takes. Mention that later runs are faster, as devices are cached for the session.
+- **If a stage is slow or your client moves it to the background, wait for its
+  result.** It is still running. Don't start it again: a second copy doubles the
+  requests to Garmin. Tell the user it is still going, and use the time to build the
+  slides that don't need it.
 
 Merge the four results yourself; each returns its sections under the same keys
 (`activities`, `steps`, `sleep`, `wellness`, `fitness_age`, `devices`,
