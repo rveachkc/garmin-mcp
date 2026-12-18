@@ -185,6 +185,7 @@ async def test_recap_skill_is_served():
         assert "skill://garmin-recap/SKILL.md" in uris
         content = await client.read_resource("skill://garmin-recap/SKILL.md")
     assert "get_year_in_review" in content[0].text
+    assert "## 7. Offer a custom title" in content[0].text
     assert "skill://garmin-recap/SKILL.md" in server.mcp.instructions
 
 

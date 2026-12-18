@@ -62,8 +62,9 @@ body composition are left out.
 
 To use it, ask your client for something like "make my Garmin Recap 2026". It also
 responds to other names for the same thing, such as "my 2026 wrapped", "year in
-review", "year of sport" or "summarize my year", and titles the deck Garmin Recap
-either way.
+review", "year of sport" or "summarize my year". The deck is titled Garmin Recap by
+default; when it is done, you can keep that, pick one of three titles based on your
+main activities, or type your own.
 
 ## Devices
 
