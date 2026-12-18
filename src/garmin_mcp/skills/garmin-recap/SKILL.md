@@ -9,8 +9,9 @@ Turn a year of Garmin data into a short, celebratory slide deck: one big idea pe
 slide, bold color, big numbers, a little humor, and a shareable summary at the end.
 
 Users may ask for this by many names (a recap, "wrapped", a year in review, a year
-of sport, a summary). Whatever they call it, title the deck "Garmin Recap <year>"
-and don't name or compare it to other platforms' year-end recaps.
+of sport, a summary). Whatever they call it, build the deck with the default title,
+"Garmin Recap <year>", and don't name or compare it to other platforms' year-end
+recaps. Once it is built, offer the user a custom title (section 7).
 
 ## 1. Get the data: in stages, and set expectations
 
@@ -164,4 +165,34 @@ section per slide). Put a short speaker note on any slide with a caveat (for exa
 "cycling combines road, mountain, gravel and virtual rides").
 
 When you hand over, give the link or file, list the slides in one line each, and name
-anything you left out (missing data, privacy) so the user can ask for it.
+anything you left out (missing data, privacy) so the user can ask for it. Then offer
+the title choice below.
+
+## 7. Offer a custom title
+
+Once the deck is complete, show the user its current title and ask whether they want
+to customize it. Offer, in this order:
+
+1. **The default:** "Garmin Recap <year>" (keep it as is).
+2. **Three titles you make up** from their main activities of the year: the top
+   entries in `activities.sports`, plus a standout record, total or habit. For a
+   cyclist who also runs and rides indoors: "Two Wheels, One Big Year", "1,308 Miles
+   and Counting", "Road, Run, Repeat". Write new ones for each user. Make the three
+   clearly different, keep them to about 5 words so they fit the cover, and follow the
+   rules in section 5: true numbers, nothing private, no other platform's recap name.
+3. **Their own:** let them type any title.
+
+Use the client's question or choice tool if it has one. If that tool adds a free-text
+option itself (often called "Other"), don't add a second one. Otherwise, send a short
+numbered list and say they can reply with a number or their own title.
+
+Wait for the answer; don't pick for them. If they keep the default or don't want to
+choose, the deck is already done. Otherwise use their title exactly as typed and:
+
+- Change it everywhere it appears: the cover, the share card and the deck's own name
+  or page title. Keep the year visible on the cover if the new title leaves it out.
+- Leave the Garmin attribution labels in place (section 4). A custom title never
+  replaces them.
+- Check that a long title still fits the cover and share card, and reduce its size if
+  it doesn't.
+- Update the same deck. Don't fetch the Garmin data again.
