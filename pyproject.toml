@@ -1,7 +1,7 @@
 [project]
-name = "garmin-mcp"
+name = "rv-garmin-mcp"
 dynamic = ["version"]
-description = "MCP server for the Garmin Connect Personal API"
+description = "Unofficial MCP server for the Garmin Connect Personal API"
 readme = "README.md"
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
@@ -17,6 +17,8 @@ dependencies = [
 
 [project.scripts]
 garmin-mcp = "garmin_mcp:main"
+# Same command under the package name, so "uvx rv-garmin-mcp" works.
+rv-garmin-mcp = "garmin_mcp:main"
 
 [project.optional-dependencies]
 otel = [
@@ -35,6 +37,14 @@ source = "vcs"
 
 [tool.hatch.build.hooks.vcs]
 version-file = "src/garmin_mcp/_version.py"
+
+# The package name differs from the module name, so name the module here.
+[tool.hatch.build.targets.wheel]
+packages = ["src/garmin_mcp"]
+
+# List what goes in, so local files can never end up in a release.
+[tool.hatch.build.targets.sdist]
+only-include = ["src/garmin_mcp", "tests", "docs", "README.md", "LICENSE"]
 
 [tool.ruff]
 line-length = 100
