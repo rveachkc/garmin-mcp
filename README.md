@@ -136,3 +136,7 @@ The version is derived from git tags by `hatch-vcs`. To release, tag the commit:
 ```shell
 git tag v0.1.0
 ```
+
+## License
+
+[BSD 3-Clause](LICENSE)
