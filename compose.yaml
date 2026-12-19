@@ -1,0 +1,16 @@
+services:
+  garmin-mcp:
+    build: .
+    image: ghcr.io/rveachkc/garmin-mcp:latest
+    restart: unless-stopped
+    # Loopback only: requests carry API keys, so put a TLS reverse proxy in front.
+    ports:
+      - "127.0.0.1:8000:8000"
+    # Bearer tokens are cached here in plaintext, so keep them in memory, not on disk.
+    tmpfs:
+      - /data:uid=1000,gid=1000,mode=0700,size=16m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s

@@ -127,6 +127,48 @@ reverse proxy. See [docs/deployment.md](docs/deployment.md) for nginx and Traefi
 examples, running under uvicorn, OpenTelemetry tracing, and notes on running
 multiple replicas.
 
+## Docker
+
+Images for amd64 and arm64 are published as `ghcr.io/rveachkc/garmin-mcp`, tagged with
+the version (for example `0.2.0`) and `latest`. They serve
+[multi-user HTTP](#multi-user-http) on port 8000 by default. With this repository's
+`compose.yaml`:
+
+```shell
+docker compose up -d           # use the published image
+docker compose up -d --build   # or build it from source
+```
+
+This publishes the port on loopback only and keeps the token cache in memory (tmpfs). See
+[docs/deployment.md](docs/deployment.md#docker) for the reverse proxy and
+OpenTelemetry.
+
+To use it as a local stdio server instead, pass your key in the environment:
+
+```shell
+export GARMIN_PERSONAL_API_KEY="$(cat garmin_key.txt)"
+claude mcp add garmin -- docker run -i --rm -e GARMIN_PERSONAL_API_KEY ghcr.io/rveachkc/garmin-mcp --transport stdio
+```
+
+The variable must be set in the shell that starts your client.
+
+### Verifying the image
+
+Each image has a signed attestation that it was built by this repository's release
+workflow. Check it with the [GitHub CLI](https://cli.github.com):
+
+```shell
+gh attestation verify oci://ghcr.io/rveachkc/garmin-mcp:latest \
+  --repo rveachkc/garmin-mcp \
+  --signer-workflow rveachkc/garmin-mcp/.github/workflows/publish.yml
+```
+
+An SBOM listing the image's packages is attached too (unsigned):
+
+```shell
+docker buildx imagetools inspect ghcr.io/rveachkc/garmin-mcp:latest --format '{{ json .SBOM }}'
+```
+
 ## Development
 
 ```shell
@@ -146,7 +188,8 @@ prek install
 
 The version comes from the git tag (`hatch-vcs`). Publishing a GitHub release runs
 `.github/workflows/publish.yml`, which tests, builds and uploads the package with
-[trusted publishing](https://docs.pypi.org/trusted-publishers/):
+[trusted publishing](https://docs.pypi.org/trusted-publishers/). It also pushes the
+Docker image to GHCR; pre-releases don't move its `latest` tag:
 
 ```shell
 gh release create v0.1.0rc1 --target main --prerelease --generate-notes # TestPyPI

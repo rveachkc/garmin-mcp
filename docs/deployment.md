@@ -72,6 +72,34 @@ http:
 Traefik streams responses without buffering by default. If you have a short
 `respondingTimeouts.readTimeout` set on the entrypoint, raise it.
 
+## Docker
+
+`docker compose up -d` runs the server on `127.0.0.1:8000`, ready for the
+nginx or Traefik configuration above when the proxy runs on the host. If the proxy is
+itself a container, put both on one Docker network, remove `ports`, and proxy to
+`http://garmin-mcp:8000`.
+
+The container runs as UID 1000 and caches bearer tokens, in plaintext, in `/data`.
+`compose.yaml` mounts a tmpfs there so they stay off the disk (though the host may
+swap them out). Restarting the container clears the cache, which costs each user one
+token exchange and checks their key with Garmin again. With plain `docker run`, add
+the mount yourself:
+
+```shell
+docker run -d -p 127.0.0.1:8000:8000 \
+  --tmpfs /data:uid=1000,gid=1000,mode=0700,size=16m ghcr.io/rveachkc/garmin-mcp
+```
+
+The image includes the `otel` dependencies. To turn [tracing](#opentelemetry) on, add
+this to the service in `compose.yaml`:
+
+```yaml
+    entrypoint: [opentelemetry-instrument, garmin-mcp]
+    environment:
+      OTEL_SERVICE_NAME: garmin-mcp
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://collector.example.com:4317
+```
+
 ## Running under uvicorn
 
 `garmin-mcp --transport http` already runs uvicorn in-process with one worker. To run

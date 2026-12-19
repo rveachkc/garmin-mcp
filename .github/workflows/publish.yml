@@ -2,6 +2,7 @@ name: Publish
 
 # Publishing a GitHub release uploads the package: a pre-release goes to TestPyPI, a
 # full release goes to PyPI. Both use trusted publishing, so no tokens are stored.
+# Either kind also pushes a Docker image to GHCR; only a full release moves "latest".
 # The publish action signs each file with an attestation (provenance) by default.
 on:
   release:
@@ -79,3 +80,65 @@ jobs:
           name: dist
           path: dist/
       - uses: pypa/gh-action-pypi-publish@v1.14.3
+
+  ghcr:
+    name: GHCR
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # push the image with GITHUB_TOKEN
+      id-token: write # sign the attestation
+      attestations: write # store the attestation
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0 # hatch-vcs derives the version from git history
+      - uses: docker/setup-qemu-action@v4.4.0 # emulates arm64
+      - uses: docker/setup-buildx-action@v4.4.1
+      - uses: docker/metadata-action@v6.2.0
+        id: meta
+        with:
+          images: ghcr.io/${{ github.repository }}
+          flavor: latest=false
+          tags: |
+            type=match,pattern=v(.*),group=1,value=${{ github.event.release.tag_name }}
+            type=raw,value=latest,enable=${{ !github.event.release.prerelease }}
+      - name: Build for testing
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: . # the checkout, because the default git context leaves out .git
+          load: true
+          tags: garmin-mcp:test
+      - name: Check that the image runs and its version matches the tag
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          docker run --rm garmin-mcp:test --help
+          version="$(docker run --rm --entrypoint python garmin-mcp:test -c 'import garmin_mcp; print(garmin_mcp.__version__)')"
+          echo "image version: ${version}"
+          test "${version}" = "${TAG#v}"
+      - uses: docker/login-action@v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push
+        id: push
+        uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          provenance: mode=max
+          sbom: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
+      - name: Sign the image's provenance
+        uses: actions/attest@v4.2.2
+        with:
+          subject-name: ghcr.io/${{ github.repository }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+          create-storage-record: false # only for organizations
