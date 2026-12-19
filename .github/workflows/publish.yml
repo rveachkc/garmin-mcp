@@ -2,6 +2,7 @@ name: Publish
 
 # Publishing a GitHub release uploads the package: a pre-release goes to TestPyPI, a
 # full release goes to PyPI. Both use trusted publishing, so no tokens are stored.
+# The publish action signs each file with an attestation (provenance) by default.
 on:
   release:
     types: [published]
@@ -52,7 +53,7 @@ jobs:
       name: testpypi
       url: https://test.pypi.org/p/rv-garmin-mcp
     permissions:
-      id-token: write # trusted publishing
+      id-token: write # trusted publishing and attestations
     steps:
       - uses: actions/download-artifact@v8.0.2
         with:
@@ -61,8 +62,6 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@v1.14.3
         with:
           repository-url: https://test.pypi.org/legacy/
-          # Attestations would put this private repo's details in a public log.
-          attestations: false
 
   pypi:
     name: PyPI
@@ -73,13 +72,10 @@ jobs:
       name: pypi
       url: https://pypi.org/p/rv-garmin-mcp
     permissions:
-      id-token: write # trusted publishing
+      id-token: write # trusted publishing and attestations
     steps:
       - uses: actions/download-artifact@v8.0.2
         with:
           name: dist
           path: dist/
       - uses: pypa/gh-action-pypi-publish@v1.14.3
-        with:
-          # Attestations would put this private repo's details in a public log.
-          attestations: false
