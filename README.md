@@ -6,6 +6,8 @@ Garmin's official
 [Personal API client](https://github.com/garmin/connect-personal-api-python).
 All tools are read-only.
 
+This is an unofficial project, not made or endorsed by Garmin.
+
 ## Setup
 
 1. Create a Personal API key at
@@ -43,6 +45,15 @@ Claude Desktop / other clients (`mcpServers` config):
     "env": { "GARMIN_MCP_KEY_FILE": "/path/to/garmin-mcp/garmin_key.txt" }
   }
 }
+```
+
+### From PyPI
+
+The package is published as `rv-garmin-mcp` (`garmin-mcp` on PyPI is a different
+project). With [uv](https://docs.astral.sh/uv/) there is nothing to clone:
+
+```shell
+claude mcp add garmin -e GARMIN_MCP_KEY_FILE=/path/to/garmin_key.txt -- uvx rv-garmin-mcp
 ```
 
 ## Skills
@@ -131,11 +142,18 @@ To run these automatically on every commit, install the git hooks with
 prek install
 ```
 
-The version is derived from git tags by `hatch-vcs`. To release, tag the commit:
+### Releasing
+
+The version comes from the git tag (`hatch-vcs`). Publishing a GitHub release runs
+`.github/workflows/publish.yml`, which tests, builds and uploads the package with
+[trusted publishing](https://docs.pypi.org/trusted-publishers/):
 
 ```shell
-git tag v0.1.0
+gh release create v0.1.0rc1 --target main --prerelease --generate-notes # TestPyPI
+gh release create v0.1.0 --target main --generate-notes                 # PyPI
 ```
+
+A version can be uploaded only once, so fix a bad release with a new version.
 
 ## License
 
