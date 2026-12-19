@@ -1,0 +1,19 @@
+# Keep secrets and local state out of the build. Don't ignore tracked files: .git is
+# sent so hatch-vcs can read the version, and missing files would mark it as modified.
+garmin_key.txt
+.env
+.envrc
+.mcp.json
+.claude
+.venv
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.ruff_cache
+.coverage
+.coverage.*
+dist
+build
+reports
+htmlcov
+src/garmin_mcp/_version.py
