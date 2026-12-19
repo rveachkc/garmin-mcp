@@ -15,6 +15,10 @@ dependencies = [
     "garmin-fit-sdk>=21.223.0",
 ]
 
+[project.urls]
+Repository = "https://github.com/rveachkc/garmin-mcp"
+Issues = "https://github.com/rveachkc/garmin-mcp/issues"
+
 [project.scripts]
 garmin-mcp = "garmin_mcp:main"
 # Same command under the package name, so "uvx rv-garmin-mcp" works.
