@@ -10,8 +10,8 @@ authors = [
 ]
 requires-python = ">=3.14"
 dependencies = [
-    "fastmcp>=4.1.4",
-    "garmin-connect-personal-api-python>=1.0.0",
+    "fastmcp>=4.2.10,<4.3",
+    "garmin-connect-personal-api-python>=1.1.0",
     "garmin-fit-sdk>=21.223.0",
 ]
 
@@ -60,6 +60,7 @@ select = ["E", "F", "I", "UP", "B"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.coverage.run]
 source = ["garmin_mcp"]

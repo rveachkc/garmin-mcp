@@ -42,7 +42,7 @@ def _http_error(status_code):
 async def test_lists_all_tools():
     async with Client(server.mcp) as client:
         tools = {tool.name: tool for tool in await client.list_tools()}
-    assert len(tools) == 26
+    assert len(tools) == 28
     assert all(tool.annotations.read_only_hint for tool in tools.values())
     date_schema = tools["get_daily_steps"].input_schema["properties"]["start_date"]
     assert date_schema["format"] == "date"
@@ -72,7 +72,38 @@ async def test_search_activities_defaults(api):
     api.search_activities.return_value = []
     await call("search_activities")
     api.search_activities.assert_called_once_with(
-        start=0, limit=20, start_date=None, end_date=None, activity_type=None
+        start=0,
+        limit=20,
+        start_date=None,
+        end_date=None,
+        activity_type=None,
+        activity_sub_type=None,
+    )
+
+
+async def test_search_activities_by_sub_type(api):
+    api.search_activities.return_value = []
+    await call("search_activities", activity_type="running", activity_sub_type="trail_running")
+    filters = api.search_activities.call_args.kwargs
+    assert filters["activity_type"] == "running"
+    assert filters["activity_sub_type"] == "trail_running"
+
+
+async def test_activity_types(api):
+    types = [{"key": "running", "parent": None}, {"key": "trail_running", "parent": "running"}]
+    api.get_activity_types.return_value = types
+    result = await call("get_activity_types")
+    assert json.loads(result.content[0].text) == types
+    api.get_activity_types.assert_called_once_with()
+
+
+@pytest.mark.parametrize("sports", [None, ["RUNNING", "CYCLING"]])
+async def test_daily_vo2_max(api, sports):
+    api.get_daily_vo2_max.return_value = []
+    arguments = {} if sports is None else {"sports": sports}
+    await call("get_daily_vo2_max", start_date="2026-10-01", end_date="2026-10-03", **arguments)
+    api.get_daily_vo2_max.assert_called_once_with(
+        date(2026, 10, 1), date(2026, 10, 3), sport=sports
     )
 
 
