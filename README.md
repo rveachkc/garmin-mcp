@@ -91,6 +91,12 @@ ask for) comes from each activity's original FIT file, decoded with Garmin's
 
 Each lookup downloads one file, and results are cached per session.
 
+## Server info
+
+The `garmin://server/info` resource reports the installed versions of this server,
+FastMCP, both Garmin SDKs and Python. They are the versions the server loaded when it
+started, so they show whether a running server needs a restart to pick up changes.
+
 ## Rate limits
 
 Garmin allows about 100 requests a minute per user. The server spaces each user's

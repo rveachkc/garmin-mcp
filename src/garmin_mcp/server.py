@@ -6,6 +6,7 @@ import hashlib
 import json
 import logging
 import os
+import platform
 import threading
 import time
 import zipfile
@@ -13,6 +14,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import date
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Any, Literal
 
@@ -39,6 +41,14 @@ DEFAULT_TOKEN_DIR = "~/.cache/garmin-mcp/tokens"
 SESSION_IDLE_SECONDS = 60 * 60
 READ_ONLY = {"readOnlyHint": True, "openWorldHint": True}
 SKILLS_DIR = Path(__file__).parent / "skills"
+SERVER_INFO_URI = "garmin://server/info"
+# The installed distributions whose versions the server-info resource reports.
+REPORTED_PACKAGES = (
+    "rv-garmin-mcp",
+    "fastmcp",
+    "garmin-connect-personal-api-python",
+    "garmin-fit-sdk",
+)
 DEVICE_WORKERS = 4
 MAX_DEVICE_ACTIVITIES = 1000
 RATE_LIMIT_RETRIES = 3
@@ -196,6 +206,32 @@ mcp = FastMCP(
     instructions=INSTRUCTIONS,
 )
 mcp.add_provider(SkillsDirectoryProvider([SKILLS_DIR]))
+
+
+def _installed_version(package: str) -> str | None:
+    try:
+        return version(package)
+    except PackageNotFoundError:
+        return None
+
+
+@mcp.resource(
+    SERVER_INFO_URI,
+    name="server_info",
+    title="Server versions",
+    mime_type="application/json",
+    annotations={"readOnlyHint": True},
+)
+def server_info() -> dict[str, Any]:
+    """Versions of this server, FastMCP, the Garmin SDKs and Python, as installed.
+
+    These are the versions the running process loaded at startup. A package that is
+    not installed is reported as null.
+    """
+    return {
+        "packages": {package: _installed_version(package) for package in REPORTED_PACKAGES},
+        "python": platform.python_version(),
+    }
 
 
 def _call(method: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:

@@ -1,4 +1,6 @@
+import importlib.metadata
 import json
+import platform
 from datetime import date
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -46,6 +48,22 @@ async def test_lists_all_tools():
     assert all(tool.annotations.read_only_hint for tool in tools.values())
     date_schema = tools["get_daily_steps"].input_schema["properties"]["start_date"]
     assert date_schema["format"] == "date"
+
+
+async def test_server_info_reports_versions():
+    async with Client(server.mcp) as client:
+        resources = {str(r.uri): r for r in await client.list_resources()}
+        contents = await client.read_resource(server.SERVER_INFO_URI)
+    assert resources[server.SERVER_INFO_URI].mime_type == "application/json"
+    info = json.loads(contents[0].text)
+    assert info["python"] == platform.python_version()
+    assert info["packages"] == {
+        package: importlib.metadata.version(package) for package in server.REPORTED_PACKAGES
+    }
+
+
+def test_missing_package_reported_as_none():
+    assert server._installed_version("no-such-package-for-garmin-mcp") is None
 
 
 async def test_no_arg_tool(api):
