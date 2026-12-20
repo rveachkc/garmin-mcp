@@ -140,7 +140,22 @@ async def test_activity_devices_counts_per_device(session):
         start_date=server.date(2026, 1, 1),
         end_date=server.date(2026, 1, 31),
         activity_type=None,
+        activity_sub_type=None,
     )
+
+
+async def test_activity_devices_by_sub_type(session):
+    session.client.search_activities.return_value = []
+    await call(
+        "get_activity_devices",
+        start_date="2026-01-01",
+        end_date="2026-01-31",
+        activity_type="running",
+        activity_sub_type="trail_running",
+    )
+    filters = session.client.search_activities.call_args.kwargs
+    assert filters["activity_type"] == "running"
+    assert filters["activity_sub_type"] == "trail_running"
 
 
 async def test_activity_devices_rejects_reversed_range(session):

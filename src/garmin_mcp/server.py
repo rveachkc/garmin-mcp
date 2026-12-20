@@ -319,6 +319,18 @@ def get_daily_hrv_summaries(start_date: date, end_date: date) -> Any:
 
 
 @mcp.tool(annotations=READ_ONLY)
+def get_daily_vo2_max(start_date: date, end_date: date, sports: list[str] | None = None) -> Any:
+    """Return daily VO2 max estimates for an inclusive calendar date range.
+
+    Only days with an estimate are included, and the result is empty if there are none.
+    Each day has a "generic" and a "cycling" estimate, either of which can be null; its
+    sport is the activity it came from. sports optionally keeps only estimates from
+    those FIT SDK sports, such as "RUNNING", "WALKING" or "CYCLING".
+    """
+    return _call(C.get_daily_vo2_max, start_date, end_date, sport=sports)
+
+
+@mcp.tool(annotations=READ_ONLY)
 def get_wellness_activity_summaries(start_date: date, end_date: date) -> Any:
     """Return wellness activity summaries for an inclusive calendar date range."""
     return _call(C.get_wellness_activity_summaries, start_date, end_date)
@@ -394,17 +406,30 @@ def get_menstrual_cycle_day_view(calendar_date: date, today_date: date | None = 
 
 
 @mcp.tool(annotations=READ_ONLY)
+def get_activity_types() -> Any:
+    """Return Garmin's activity types, each with its key and parent key.
+
+    Use it to find values for the activity_type and activity_sub_type filters: a type
+    without a parent is an activity_type, and one with a parent is an
+    activity_sub_type of that parent.
+    """
+    return _call(C.get_activity_types)
+
+
+@mcp.tool(annotations=READ_ONLY)
 def search_activities(
     start: int = 0,
     limit: int = 20,
     start_date: date | None = None,
     end_date: date | None = None,
     activity_type: str | None = None,
+    activity_sub_type: str | None = None,
 ) -> Any:
     """Return summarized activities, newest first, matching the optional filters.
 
-    Use start/limit to page through results; activity_type is a Garmin type key
-    such as "running" or "cycling".
+    Use start/limit to page through results. activity_type is a parent type key such
+    as "running" or "cycling", and activity_sub_type is one of its child keys;
+    get_activity_types lists both. Garmin rejects a child key passed as activity_type.
     """
     return _call(
         C.search_activities,
@@ -413,6 +438,7 @@ def search_activities(
         start_date=start_date,
         end_date=end_date,
         activity_type=activity_type,
+        activity_sub_type=activity_sub_type,
     )
 
 
@@ -461,9 +487,14 @@ def _devices_for(activities: list[dict[str, Any]]) -> dict[int, dict[str, Any]]:
 
 
 def _activities_with_devices(
-    start: date, end: date, activity_type: str | None = None
+    start: date,
+    end: date,
+    activity_type: str | None = None,
+    activity_sub_type: str | None = None,
 ) -> tuple[list[dict[str, Any]], dict[int, dict[str, Any]]]:
-    activities = _fetch_activities(start, end, activity_type=activity_type)
+    activities = _fetch_activities(
+        start, end, activity_type=activity_type, activity_sub_type=activity_sub_type
+    )
     if len(activities) > MAX_DEVICE_ACTIVITIES:
         raise ToolError(
             f"{len(activities)} activities in range; device lookup is limited to "
@@ -488,17 +519,23 @@ def get_activity_device(activity_id: int) -> dict[str, Any]:
 
 @mcp.tool(annotations=READ_ONLY)
 def get_activity_devices(
-    start_date: date, end_date: date, activity_type: str | None = None
+    start_date: date,
+    end_date: date,
+    activity_type: str | None = None,
+    activity_sub_type: str | None = None,
 ) -> dict[str, Any]:
     """Return the number of activities recorded by each device in an inclusive date range.
 
     Each device row has its activity count, hours, distance (km and mi), first and
     last use, and activity types. This downloads every activity's original file, so
     it takes about 2 minutes per 100 activities; results are cached per session.
+    The activity_type and activity_sub_type filters work as in search_activities.
     """
     if end_date < start_date:
         raise ToolError("end_date is before start_date")
-    activities, found = _activities_with_devices(start_date, end_date, activity_type)
+    activities, found = _activities_with_devices(
+        start_date, end_date, activity_type, activity_sub_type
+    )
     errors = {aid: d["error"] for aid, d in found.items() if d.get("error")}
     return {
         "start_date": start_date,
@@ -527,7 +564,11 @@ def _fetch_chunked(method: Callable[..., Any], start: date, end: date) -> list[A
 
 
 def _fetch_activities(
-    start: date, end: date, page_size: int = 100, activity_type: str | None = None
+    start: date,
+    end: date,
+    page_size: int = 100,
+    activity_type: str | None = None,
+    activity_sub_type: str | None = None,
 ) -> list[Any]:
     activities: list[Any] = []
     while True:
@@ -538,6 +579,7 @@ def _fetch_activities(
             start_date=start,
             end_date=end,
             activity_type=activity_type,
+            activity_sub_type=activity_sub_type,
         )
         activities.extend(page or [])
         if not page or len(page) < page_size:
