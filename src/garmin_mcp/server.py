@@ -21,7 +21,7 @@ from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
 from fastmcp.server.auth import AccessToken, TokenVerifier
 from fastmcp.server.dependencies import get_access_token
-from fastmcp.server.providers.skills import SkillsDirectoryProvider
+from fastmcp.skills.provider import SkillsDirectoryProvider
 from garmin_personal_api import (
     GarminPersonalApiClient,
     GarminPersonalApiError,
@@ -195,7 +195,7 @@ mcp = FastMCP(
     auth=GarminKeyVerifier(),
     instructions=INSTRUCTIONS,
 )
-mcp.add_provider(SkillsDirectoryProvider(roots=SKILLS_DIR))
+mcp.add_provider(SkillsDirectoryProvider([SKILLS_DIR]))
 
 
 def _call(method: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
