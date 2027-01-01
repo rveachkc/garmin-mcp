@@ -7,11 +7,22 @@ description: Build a Garmin Recap deck, a celebratory slide deck of the user's y
 
 Turn a year of Garmin data into a short, celebratory slide deck: one big idea per
 slide, bold color, big numbers, a little humor, and a shareable summary at the end.
+The user picks one of two looks: bold color blocks or a comic book.
 
 Users may ask for this by many names (a recap, "wrapped", a year in review, a year
 of sport, a summary). Whatever they call it, build the deck with the default title,
 "Garmin Recap <year>", and don't name or compare it to other platforms' year-end
 recaps. Once it is built, offer the user a custom title (section 7).
+
+**Ask for the style first**, before fetching anything, unless the user already named
+one. Use the client's question or choice tool if it has one, otherwise a short numbered
+list:
+
+1. **Color block** (default): full-bleed bright backgrounds, giant numbers, clean type.
+2. **Comic book:** inked panels, halftone dots, caption boxes and sound effects.
+
+Wait for the answer. If the user has no preference or can't be asked, use color block
+and mention the other style when you hand over. Section 3 describes both.
 
 ## 1. Get the data: in stages, and set expectations
 
@@ -97,23 +108,74 @@ hiker gets elevation. Personas should be earned by the data, not generic.
 
 ## 3. Design direction
 
-- **Color-blocked, high energy.** A near-black (`#14121A`), a warm off-white
-  (`#F6F2EA`) and 2–3 loud accents (e.g. lime `#D4F55A`, orange `#FF6A3D`, violet
-  `#5B3BE8`). Change the background color most slides. Dark text on
-  lime and orange; light text on violet and near-black. Keep body text at 4.5:1
-  contrast or better.
-- **Attribution:** a small outlined pill (`Garmin`, or `Garmin + Zwift`) beside each
-  slide's eyebrow or heading; see section 4.
-- **Type:** an expressive display face for numbers and headings (e.g. Bricolage
-  Grotesque at 800) and a clean text face (e.g. DM Sans). One scale, such as
-  300 / 200 / 120 / 72 / 40 / 28 px on a 1920×1080 slide; nothing under 24 px.
+Follow the shared rules plus the one style the user chose. Don't mix the two.
+
+### Both styles
+
 - **One idea per slide.** A giant number with a short label beats a bullet list.
   Use simple bar charts (months, weekdays), a stacked bar (sleep stages) and a line
   (resting heart rate) drawn from the summary's values, with the value printed on
   each bar so color is never the only cue.
-- **Motion:** stagger elements rising or popping in on arrival, all done within about
-  a second; bars grow from the baseline. Decorative circles add energy.
+- **Type:** one scale, such as 300 / 200 / 120 / 72 / 40 / 28 px on a 1920×1080 slide;
+  nothing under 24 px.
+- **Contrast:** body text at 4.5:1 or better. Change the background color most slides.
+- **Attribution:** a small outlined label (`Garmin`, or `Garmin + Zwift`) beside each
+  slide's eyebrow or heading; see section 4.
+- **Motion:** elements arrive one after another, all done within about a second; bars
+  grow from the baseline. Respect reduced-motion settings where the tooling allows.
 - Add a one-line source note where a slide makes a comparison.
+
+### Style 1: color block
+
+- **Color:** high energy. A near-black (`#14121A`), a warm off-white (`#F6F2EA`) and
+  2–3 loud accents (e.g. lime `#D4F55A`, orange `#FF6A3D`, violet `#5B3BE8`). Dark text
+  on lime and orange; light text on violet and near-black.
+- **Lettering:** an expressive display face for numbers and headings (e.g. Bricolage
+  Grotesque at 800) and a clean text face (e.g. DM Sans).
+- **Attribution label:** a pill.
+- **Motion and decoration:** elements rise or pop in. Decorative circles add energy.
+
+### Style 2: comic book
+
+The deck reads like a vintage printed comic, with the user's year as the story: the
+cover is an issue cover, each slide is a page or a splash panel, and the share card is
+the back cover. Keep it original: no existing comic characters, logos, publishers or
+catchphrases.
+
+- **Color:** flat, four-color print. No gradients, glows or soft shadows.
+
+  | Background | Text | Large display type only (72 px or more) |
+  |---|---|---|
+  | Paper `#FFF6DC` | Ink `#14110F`, red or blue | |
+  | Yellow `#FFD320` | Ink | Red or blue |
+  | Sky `#6CC5F0` | Ink | |
+  | Red `#D3202B` | Paper or white | Yellow, outlined in ink |
+  | Blue `#1769C2` | Paper or white | Yellow, outlined in ink |
+  | Ink `#14110F` (one or two slides, for drama) | Paper, yellow or sky | |
+
+- **Panels:** thick ink borders (6–8 px) with even gutters between them. Use one splash
+  panel for a giant number and 2–4 panels for a set of stats. Shadows are solid ink,
+  offset, with no blur.
+- **Print texture:** halftone dots, and speed lines or sunbursts behind a big number.
+  Keep them out from behind small text, which sits on a flat fill.
+- **Hero art:** a simple, original drawing of the user's top sport (a caped cyclist, for
+  example) on the cover, reused on the sport slide and the back cover.
+- **Lettering:** a comic display face for headings and numbers (e.g. Bangers) and a
+  readable comic text face (e.g. Comic Neue at 700), with plain fallbacks. Capitals for
+  headings only.
+- **Storytelling devices:** narrator caption boxes for context ("Meanwhile, in
+  July..."), speech balloons for the humor, and starburst sound effects ("WHOOSH!",
+  "ZZZ") that suit the sport or topic. At most one sound effect and one balloon per
+  slide. They carry jokes and labels, never an invented fact or a quote credited to the
+  user.
+- **Attribution label:** a small ink-outlined caption box, level and in the text face,
+  never a sound effect or balloon.
+- **Charts** sit in a flat paper panel, with ink outlines on bars. Use one color for a
+  single series, with the peak picked out in a second. For several series, use these in
+  this order, which keeps neighbors distinct for color-blind viewers: `#D3202B`,
+  `#1769C2`, `#B97A0A`, `#1E9A78`. Keep bars straight and to scale: no tilting or
+  halftone on the data itself.
+- **Motion:** panels snap in and sound effects pop.
 
 ## 4. Garmin attribution (required on every slide)
 
