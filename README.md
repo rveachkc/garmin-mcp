@@ -75,7 +75,7 @@ To use it, ask your client for something like "make my Garmin Recap 2026". It al
 responds to other names for the same thing, such as "my 2026 wrapped", "year in
 review", "year of sport" or "summarize my year".
 
-It first asks which style you want: color block (bright backgrounds and giant numbers,
+It first asks which style you want: high energy (bright backgrounds and giant numbers,
 the default) or comic book (inked panels, halftone dots and sound effects). You can also
 name one up front, as in "make my comic book Garmin Recap". The deck is titled Garmin Recap by
 default; when it is done, you can keep that, pick one of three titles based on your

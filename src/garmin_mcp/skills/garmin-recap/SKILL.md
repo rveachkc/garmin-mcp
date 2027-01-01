@@ -7,7 +7,7 @@ description: Build a Garmin Recap deck, a celebratory slide deck of the user's y
 
 Turn a year of Garmin data into a short, celebratory slide deck: one big idea per
 slide, bold color, big numbers, a little humor, and a shareable summary at the end.
-The user picks one of two looks: bold color blocks or a comic book.
+The user picks one of two looks: high energy or comic book.
 
 Users may ask for this by many names (a recap, "wrapped", a year in review, a year
 of sport, a summary). Whatever they call it, build the deck with the default title,
@@ -18,10 +18,10 @@ recaps. Once it is built, offer the user a custom title (section 7).
 one. Use the client's question or choice tool if it has one, otherwise a short numbered
 list:
 
-1. **Color block** (default): full-bleed bright backgrounds, giant numbers, clean type.
+1. **High energy** (default): full-bleed bright backgrounds, giant numbers, clean type.
 2. **Comic book:** inked panels, halftone dots, caption boxes and sound effects.
 
-Wait for the answer. If the user has no preference or can't be asked, use color block
+Wait for the answer. If the user has no preference or can't be asked, use high energy
 and mention the other style when you hand over. Section 3 describes both.
 
 ## 1. Get the data: in stages, and set expectations
@@ -125,9 +125,9 @@ Follow the shared rules plus the one style the user chose. Don't mix the two.
   grow from the baseline. Respect reduced-motion settings where the tooling allows.
 - Add a one-line source note where a slide makes a comparison.
 
-### Style 1: color block
+### Style 1: high energy
 
-- **Color:** high energy. A near-black (`#14121A`), a warm off-white (`#F6F2EA`) and
+- **Color:** bold color blocks. A near-black (`#14121A`), a warm off-white (`#F6F2EA`) and
   2–3 loud accents (e.g. lime `#D4F55A`, orange `#FF6A3D`, violet `#5B3BE8`). Dark text
   on lime and orange; light text on violet and near-black.
 - **Lettering:** an expressive display face for numbers and headings (e.g. Bricolage
